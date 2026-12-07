@@ -2,7 +2,7 @@
 Funções de dados do painel de ações da B3.
 
 Este arquivo NÃO usa Streamlit: só recebe dados, calcula e devolve resultados.
-Assim, cada função pode ser testada isoladamente (veja a pasta tests/).
+Assim, cada função pode ser testada isoladamente (pasta tests/).
 """
 
 from io import BytesIO
@@ -10,7 +10,6 @@ from io import BytesIO
 import pandas as pd
 import yfinance as yf
 
-# Atenção: a EZTEC negocia como "EZTC3" (o "3" faz parte do código).
 ACOES = [
     "BBSE3", "BBAS3", "BBDC4", "B3SA3", "CMIN3", "EGIE3",
     "EZTC3", "FLRY3", "GRND3", "ITSA4", "JHSF3", "KLBN11",
@@ -21,15 +20,12 @@ DIAS_UTEIS_ANO = 252
 
 
 def baixar_precos(tickers: tuple[str, ...], meses: int) -> pd.DataFrame:
-    """Baixa os preços de fechamento diários das ações escolhidas.
-
-    Retorna um DataFrame: cada linha é um dia, cada coluna é uma ação
+    """Baixa os preços de fechamento diários das ações escolhidas e retorna um DataFrame, em que cada linha é um dia, cada coluna é uma ação
     (sem o sufixo ".SA"). Se o download falhar, retorna um DataFrame vazio.
     """
     if not tickers:
         return pd.DataFrame()
 
-    # O Yahoo Finance identifica ações brasileiras com o sufixo ".SA"
     tickers_yahoo = [f"{t}.SA" for t in tickers]
     inicio = pd.Timestamp.today().normalize() - pd.DateOffset(months=meses)
 
@@ -44,14 +40,14 @@ def baixar_precos(tickers: tuple[str, ...], meses: int) -> pd.DataFrame:
         return pd.DataFrame()
 
     precos = dados["Close"]
-    # Com uma ação só, o yfinance pode devolver uma Series; viramos DataFrame
+    
     if isinstance(precos, pd.Series):
         precos = precos.to_frame(name=tickers_yahoo[0])
 
     precos = precos.copy()
     precos.columns = [c.replace(".SA", "") for c in precos.columns]
     precos.index.name = "Data"
-    # Remove colunas sem nenhum dado (ação sem cotação no período)
+ 
     return precos.dropna(axis=1, how="all")
 
 
@@ -87,8 +83,7 @@ def calcular_estatisticas(precos: pd.DataFrame) -> pd.DataFrame:
 
 def formatar_reais(valor: float) -> str:
     """Formata um número no padrão brasileiro: 1234.5 -> 'R$ 1.234,50'."""
-    texto = f"{valor:,.2f}"  # padrão americano: 1,234.50
-    # Troca vírgula por ponto e vice-versa, usando "X" como apoio temporário
+    texto = f"{valor:,.2f}"
     texto = texto.replace(",", "X").replace(".", ",").replace("X", ".")
     return f"R$ {texto}"
 
